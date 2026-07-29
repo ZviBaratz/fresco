@@ -4,7 +4,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/muesli/termenv"
+	"github.com/charmbracelet/colorprofile"
 	"github.com/stretchr/testify/require"
 )
 
@@ -111,7 +111,7 @@ func tunnelRadialHalfPeak(t *testing.T, w, h int, pal Palette) (cross, peak floa
 // half-lit radius the shipped constants imply, and the rendered half-peak crossing
 // the terminal actually receives, which must be the same curve at every pane size.
 func TestTunnelFigureFogGeometry(t *testing.T) {
-	withColorProfile(t, termenv.TrueColor)
+	withColorProfile(t, colorprofile.TrueColor)
 	pal := splashTestPalette()
 
 	// Analytic: half-lit radius from the scale-free fog term, in units of maxD.

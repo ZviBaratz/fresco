@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/charmbracelet/colorprofile"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/muesli/termenv"
 	"github.com/stretchr/testify/require"
 )
 
@@ -82,7 +82,7 @@ func rainFigFrames() []int { return []int{0, 30, 60} }
 // (CHANGELOG [1.1.0]). TestRainLayersSeparateInBrightness floors each step above
 // 10; this pins the values it clears.
 func TestRainFigureCascade(t *testing.T) {
-	withColorProfile(t, termenv.TrueColor)
+	withColorProfile(t, colorprofile.TrueColor)
 	pal := splashTestPalette()
 
 	heads := make([]float64, len(rainLayers))
@@ -107,7 +107,7 @@ func TestRainFigureCascade(t *testing.T) {
 // both constants at once. TestRainHeadOutshinesItsTail floors each gap above 15;
 // this pins the values.
 func TestRainFigureHeadOutshinesTail(t *testing.T) {
-	withColorProfile(t, termenv.TrueColor)
+	withColorProfile(t, colorprofile.TrueColor)
 	pal := splashTestPalette()
 
 	want := []float64{28.2, 36.6, 30.4, 18.1}
@@ -126,7 +126,7 @@ func TestRainFigureHeadOutshinesTail(t *testing.T) {
 // is orthogonal to the cascade: the mid-layer mutation that inverts the band test
 // below barely moves this one, which is exactly why both are needed.
 func TestRainFigureLitFraction(t *testing.T) {
-	withColorProfile(t, termenv.TrueColor)
+	withColorProfile(t, colorprofile.TrueColor)
 	pal := splashTestPalette()
 	const w, h = 96, 30
 
@@ -158,7 +158,7 @@ func TestRainFigureLitFraction(t *testing.T) {
 // which no ramp-level reconstruction (the first two tests) could catch if Pass 2's
 // real quantization ever drifted from it.
 func TestRainFigureMidLayerReachesScreen(t *testing.T) {
-	withColorProfile(t, termenv.TrueColor)
+	withColorProfile(t, colorprofile.TrueColor)
 	pal := splashTestPalette()
 	const w, h = 96, 30
 

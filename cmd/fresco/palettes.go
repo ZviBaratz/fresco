@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/ZviBaratz/fresco"
+	"github.com/ZviBaratz/fresco/v2"
 )
 
 // The CLI's palette vocabulary: a handful of named presets plus a custom-hex

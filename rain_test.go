@@ -6,9 +6,9 @@ import (
 	"testing"
 	"unicode/utf8"
 
+	"github.com/charmbracelet/colorprofile"
 	"github.com/charmbracelet/x/ansi"
 	colorful "github.com/lucasb-eyer/go-colorful"
-	"github.com/muesli/termenv"
 	"github.com/stretchr/testify/require"
 )
 
@@ -196,7 +196,7 @@ func TestRainStreamsAreLong(t *testing.T) {
 // brighter toward the head. A ramp that merely changed hue would pass every
 // other test here and still render as the flat confetti this replaced.
 func TestRainRampIsALuminanceRamp(t *testing.T) {
-	withColorProfile(t, termenv.TrueColor)
+	withColorProfile(t, colorprofile.TrueColor)
 	pal := splashTestPalette()
 	lut := buildLUTAmbient(pal)
 	require.Len(t, lut.rain, splashRainStops)
@@ -348,7 +348,7 @@ func rainScreenStopFor(bright float64) int {
 // nothing brighter in the palette to reach for. The tail has to come down
 // instead.
 func TestRainHeadOutshinesItsTail(t *testing.T) {
-	withColorProfile(t, termenv.TrueColor)
+	withColorProfile(t, colorprofile.TrueColor)
 	pal := splashTestPalette()
 
 	for li, L := range rainLayers {
@@ -367,7 +367,7 @@ func TestRainHeadOutshinesItsTail(t *testing.T) {
 // colourful, not depth". Brightness is what the eye reads as distance, so the
 // layers' heads must land distinctly apart on the ramp.
 func TestRainLayersSeparateInBrightness(t *testing.T) {
-	withColorProfile(t, termenv.TrueColor)
+	withColorProfile(t, colorprofile.TrueColor)
 	pal := splashTestPalette()
 
 	prev := 999.0
@@ -456,7 +456,7 @@ func rainStopGrid(t *testing.T, w, h, frame int, pal Palette) [][]int {
 // from the layer table (rainStopFor(L.bright)), which is Pass-1 math — the
 // envelope never enters. This one reads the rendered cells back instead.
 func TestRainKeepsItsHeadsAwayFromTheFocalPoint(t *testing.T) {
-	withColorProfile(t, termenv.TrueColor)
+	withColorProfile(t, colorprofile.TrueColor)
 	pal := splashTestPalette()
 	const w, h = 120, 40
 	const top = splashRainStops - 1

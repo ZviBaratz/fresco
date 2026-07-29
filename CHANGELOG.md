@@ -9,6 +9,36 @@ with the pre-1.0 caveats described in
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-07-29
+
+Lip Gloss v2. The field engine, every variant's tuning and the whole public API
+are unchanged; what moves is the colour plumbing underneath and, with it, the
+import path.
+
+### Changed
+
+- **Breaking:** the module path is now `github.com/ZviBaratz/fresco/v2`, per Go's
+  major-version rule. Update imports and `go install` lines to match.
+- **Breaking (build only):** fresco now requires `charm.land/lipgloss/v2` and
+  `github.com/charmbracelet/colorprofile`, and no longer depends on
+  `github.com/muesli/termenv`. No exported signature changes: `Render`,
+  `AppendRender`, `Options`, `Palette`, `Variant`, `Variants`, `ParseVariant`,
+  `ColorProfile` and its constants are all as they were in v1.
+- Colour depth is now applied by converting each colour into the profile's gamut
+  (`colorprofile.Profile.Convert`) before styling, rather than by pinning a
+  `*lipgloss.Renderer` to a `termenv.Profile`. Lip Gloss v2's `Style` is a pure
+  value that always emits full fidelity, so down-sampling has to happen to the
+  colour rather than on the way out. `Auto` still auto-detects; a pinned profile
+  still makes `Render` pure over its inputs.
+
+### Fixed
+
+- Truecolor output is now exact. Lip Gloss v1's hex round-trip lost the low bit
+  on 24 of 256 channel values, so a colour could be emitted one off what the
+  palette asked for; v2 emits the requested value. Measured across all five
+  variants at four profiles, glyph output is byte-identical to v1.3.0 and 31% of
+  colour runs move by at most 1 per channel — always toward the correct value.
+
 ## [1.3.0] - 2026-07-21
 
 ### Added

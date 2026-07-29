@@ -4,7 +4,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/muesli/termenv"
+	"github.com/charmbracelet/colorprofile"
 	"github.com/stretchr/testify/require"
 )
 
@@ -579,7 +579,7 @@ func rippleMeasurable(col, row, w, h int) bool {
 // That floor is the design working; the band sits above it so that what is
 // measured is the curve.
 func TestSplashRippleRendersTheFadeNotAThreshold(t *testing.T) {
-	withColorProfile(t, termenv.TrueColor)
+	withColorProfile(t, colorprofile.TrueColor)
 	const w, h, frame = 240, 60, 300
 	stops, _ := shadeStopGrid(t, w, h, frame, splashTestPalette(), Ripple)
 	vals := rippleFieldVals(w, h, frame)
@@ -631,7 +631,7 @@ func TestSplashRippleRendersTheFadeNotAThreshold(t *testing.T) {
 // puts fewer cells in any one narrow band. The old dim would have dropped the far
 // band ~2 stops, which this separates comfortably.
 func TestSplashRippleRendersDropsTheSameEverywhere(t *testing.T) {
-	withColorProfile(t, termenv.TrueColor)
+	withColorProfile(t, colorprofile.TrueColor)
 	const w, h = 240, 60
 	pal := splashTestPalette()
 	cx, cyFocal := float64(w-1)/2, float64((h-1)/2)

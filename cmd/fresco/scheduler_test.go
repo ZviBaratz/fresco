@@ -3,7 +3,7 @@ package main
 import (
 	"testing"
 
-	"github.com/ZviBaratz/fresco"
+	"github.com/ZviBaratz/fresco/v2"
 )
 
 // A pinned schedule ignores the frame and always yields the one variant.

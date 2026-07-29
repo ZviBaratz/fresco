@@ -8,14 +8,28 @@ package fresco
 import (
 	"errors"
 	"fmt"
-	"io"
 	"strings"
 	"sync"
 
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/colorprofile"
 	colorful "github.com/lucasb-eyer/go-colorful"
-	"github.com/muesli/termenv"
 )
+
+// styleFor builds the style a hex colour renders as at a given colour depth.
+//
+// This is where v2 differs from v1 mechanically. v1 attached a *lipgloss.Renderer
+// pinned to a termenv.Profile to every style, and Render down-sampled on the way
+// out. v2's Style is a pure value with no renderer and always emits full
+// fidelity, so the down-sampling has to happen to the *colour* first:
+// Profile.Convert maps it into the profile's gamut, and below ANSI returns nil,
+// which lipgloss renders as no escape at all. Measured, that reproduces v1's
+// output exactly — TrueColor passes through, ANSI256 becomes 38;5;N, ANSI becomes
+// a 16-colour SGR, and ASCII/NoTTY emit plain text — which is what keeps
+// splashAffixFor's plain-text degradation working unchanged.
+func styleFor(prof colorprofile.Profile, hex string) lipgloss.Style {
+	return lipgloss.NewStyle().Foreground(prof.Convert(lipgloss.Color(hex)))
+}
 
 // Palette is the splash field's colour input: four warm→cool gradient anchors
 // plus a highlight, each a hex string ("#rgb" or "#rrggbb"). A0..A3 are the
@@ -151,7 +165,7 @@ var (
 // warm core hue to the cool rim, plus a bright star color. Built once per
 // palette so the per-cell hot loop only does index lookups, never color math.
 type splashLUT struct {
-	colors []lipgloss.Color
+	colors []string
 	styles []lipgloss.Style
 	star   lipgloss.Style
 	// rain is a luminance ramp, dark → the stream hue → the head's white. It
@@ -216,7 +230,7 @@ func splashAffixFor(st lipgloss.Style) splashAffix {
 // hashes and compares in place). All fields are the exact values the entry was
 // built from, so equal keys mean an interchangeable entry.
 type lutKey struct {
-	prof               termenv.Profile
+	prof               colorprofile.Profile
 	a0, a1, a2, a3, hi string
 }
 
@@ -238,7 +252,7 @@ var (
 // resolved profile from Render (an explicit Options.Profile, or the ambient
 // default) — this package no longer reads the global itself, so two callers at
 // different depths never collide in the cache.
-func splashLUTFor(pal Palette, prof termenv.Profile) *splashLUT {
+func splashLUTFor(pal Palette, prof colorprofile.Profile) *splashLUT {
 	key := lutKey{prof, pal.A0, pal.A1, pal.A2, pal.A3, pal.Highlight}
 	splashLUTMu.Lock()
 	defer splashLUTMu.Unlock()
@@ -254,11 +268,8 @@ func splashLUTFor(pal Palette, prof termenv.Profile) *splashLUT {
 // drawn from the palette's anchors so it tracks the palette. Consecutive
 // anchors are hue-adjacent, so HCL blending between them stays smooth (no muddy
 // backtrack).
-func splashAnchors(pal Palette) []lipgloss.Color {
-	return []lipgloss.Color{
-		lipgloss.Color(pal.A0), lipgloss.Color(pal.A1),
-		lipgloss.Color(pal.A2), lipgloss.Color(pal.A3),
-	}
+func splashAnchors(pal Palette) []string {
+	return []string{pal.A0, pal.A1, pal.A2, pal.A3}
 }
 
 // splashGradientColors blends the anchors across splashLUTSize stops in HCL for
@@ -270,13 +281,13 @@ func splashAnchors(pal Palette) []lipgloss.Color {
 // Split out from buildSplashLUT so the luminance grid can shade the same stops the
 // gradient renders (see buildShadeGrid) without rebuilding a second, subtly
 // different gradient beside it.
-func splashGradientColors(pal Palette) []lipgloss.Color {
+func splashGradientColors(pal Palette) []string {
 	anchorCols := splashAnchors(pal)
-	colors := make([]lipgloss.Color, splashLUTSize)
+	colors := make([]string, splashLUTSize)
 	anchors := make([]colorful.Color, len(anchorCols))
 	ok := true
 	for i, c := range anchorCols {
-		cc, err := colorful.Hex(string(c))
+		cc, err := colorful.Hex(c)
 		if err != nil {
 			ok = false
 			break
@@ -285,12 +296,12 @@ func splashGradientColors(pal Palette) []lipgloss.Color {
 	}
 	segs := len(anchorCols) - 1
 	for i := range colors {
-		c := lipgloss.Color(pal.A1)
+		c := pal.A1
 		if ok {
 			// Map stop i to a position along the multi-segment anchor path.
 			t := float64(i) / float64(splashLUTSize-1) * float64(segs)
 			seg := clampInt(int(t), 0, segs-1)
-			c = lipgloss.Color(anchors[seg].BlendHcl(anchors[seg+1], t-float64(seg)).Clamped().Hex())
+			c = anchors[seg].BlendHcl(anchors[seg+1], t-float64(seg)).Clamped().Hex()
 		}
 		colors[i] = c
 	}
@@ -305,24 +316,22 @@ func splashGradientColors(pal Palette) []lipgloss.Color {
 // one, so the affixes bake the SGR bytes for prof and Render stays pure over its
 // inputs (see splashLUTFor). The io.Discard writer is unused — the renderer only
 // formats styles, it never writes.
-func buildSplashLUT(pal Palette, prof termenv.Profile) *splashLUT {
-	r := lipgloss.NewRenderer(io.Discard)
-	r.SetColorProfile(prof)
+func buildSplashLUT(pal Palette, prof colorprofile.Profile) *splashLUT {
 	lut := &splashLUT{
 		colors: splashGradientColors(pal),
 		styles: make([]lipgloss.Style, splashLUTSize),
-		star:   r.NewStyle().Foreground(lipgloss.Color(pal.Highlight)),
+		star:   styleFor(prof, pal.Highlight),
 		affix:  make([]splashAffix, splashLUTSize),
 	}
 	// Split every style's SGR bracket once, so the hot loop can bracket a run with
 	// two WriteStrings instead of calling Style.Render.
 	for i, c := range lut.colors {
-		lut.styles[i] = r.NewStyle().Foreground(c)
+		lut.styles[i] = styleFor(prof, c)
 		lut.affix[i] = splashAffixFor(lut.styles[i])
 	}
 	lut.starAffix = splashAffixFor(lut.star)
-	lut.rain = buildRainRamp(pal, r)
-	lut.shade = buildShadeGrid(lut.colors, lut.affix, r)
+	lut.rain = buildRainRamp(pal, prof)
+	lut.shade = buildShadeGrid(lut.colors, lut.affix, prof)
 	return lut
 }
 
@@ -347,10 +356,10 @@ func buildSplashLUT(pal Palette, prof termenv.Profile) *splashLUT {
 // stop that does render is. That one has to stay off true black: terminals with a
 // minimum-contrast feature would rewrite it to something legible and scatter
 // bright specks through the tail — the very artifact this ramp removes.
-func buildRainRamp(pal Palette, r *lipgloss.Renderer) []splashAffix {
+func buildRainRamp(pal Palette, prof colorprofile.Profile) []splashAffix {
 	stops := make([]splashAffix, splashRainStops)
 	for i := range stops {
-		stops[i] = splashAffixFor(r.NewStyle().Foreground(lipgloss.Color(rainRampHexAt(pal, i))))
+		stops[i] = splashAffixFor(styleFor(prof, rainRampHexAt(pal, i)))
 	}
 	return stops
 }
@@ -365,7 +374,7 @@ func buildRainRamp(pal Palette, r *lipgloss.Renderer) []splashAffix {
 // foreground white, and that is exactly what a hue x luminance grid must not do —
 // see buildShadeGrid.
 func rainRampHexAt(pal Palette, i int) string {
-	base := splashShadeParse(lipgloss.Color(pal.A3))
+	base := splashShadeParse(pal.A3)
 	head, err := colorful.Hex(pal.Highlight)
 	if err != nil {
 		head = base

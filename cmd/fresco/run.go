@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ZviBaratz/fresco"
+	"github.com/ZviBaratz/fresco/v2"
 )
 
 // The impure driver: the teardown stack, terminal setup, and the frame loop that

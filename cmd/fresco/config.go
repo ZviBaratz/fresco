@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ZviBaratz/fresco"
+	"github.com/ZviBaratz/fresco/v2"
 )
 
 // errVersion is a sentinel like flag.ErrHelp: resolveConfig returns it when

@@ -2,7 +2,7 @@
 // the pane with a slow-drifting, palette-coloured generative field and animates
 // it full-screen until you quit.
 //
-//	go install github.com/ZviBaratz/fresco/cmd/fresco@latest
+//	go install github.com/ZviBaratz/fresco/v2/cmd/fresco@latest
 //	fresco                       # cycle the whole roster, auto-sized
 //	fresco --variant ripple      # pin one field
 //	fresco --palette nord --fps 60
@@ -31,9 +31,8 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/ZviBaratz/fresco"
-	"github.com/charmbracelet/lipgloss"
-	"github.com/muesli/termenv"
+	"github.com/ZviBaratz/fresco/v2"
+	"github.com/charmbracelet/colorprofile"
 )
 
 // version is the binary's build version. GoReleaser injects the release tag via
@@ -100,22 +99,22 @@ func fail(err error) {
 
 // detectProfile probes the ambient terminal's colour depth once. resolveConfig
 // folds this into a pinned profile so the animation loop never re-probes stdout
-// (see resolveProfile). The lipgloss probe is the only impure part; the mapping
-// is split out so it can be unit-tested.
+// (see resolveProfile). The colorprofile probe is the only impure part; the
+// mapping is split out so it can be unit-tested.
 func detectProfile() fresco.ColorProfile {
-	return termenvToProfile(lipgloss.ColorProfile())
+	return termenvToProfile(colorprofile.Detect(os.Stdout, os.Environ()))
 }
 
-// termenvToProfile maps termenv's detected profile onto fresco's own enum.
-func termenvToProfile(p termenv.Profile) fresco.ColorProfile {
+// termenvToProfile maps the detected terminal profile onto fresco's own enum.
+func termenvToProfile(p colorprofile.Profile) fresco.ColorProfile {
 	switch p {
-	case termenv.TrueColor:
+	case colorprofile.TrueColor:
 		return fresco.TrueColor
-	case termenv.ANSI256:
+	case colorprofile.ANSI256:
 		return fresco.ANSI256
-	case termenv.ANSI:
+	case colorprofile.ANSI:
 		return fresco.ANSI16
-	default: // termenv.Ascii
+	default: // ASCII, NoTTY, Unknown
 		return fresco.NoColor
 	}
 }

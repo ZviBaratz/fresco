@@ -4,9 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/colorprofile"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/muesli/termenv"
 )
 
 // splashTestPalette is a fixed truecolor palette (tokyo-night's hues) so the
@@ -39,10 +38,10 @@ func renderSplashField(w, h, frame int, pal Palette, focalRow int, v Variant) st
 // under the profile withColorProfile has pinned. The internal LUT tests were
 // written before Options.Profile existed, when the builders read lipgloss's
 // global; these keep them expressing "the ambient test profile" without
-// threading termenv through every call site. Render itself no longer reads the
+// threading a profile through every call site. Render itself no longer reads the
 // global (see Render / splashLUTFor).
-func lutForAmbient(pal Palette) *splashLUT   { return splashLUTFor(pal, lipgloss.ColorProfile()) }
-func buildLUTAmbient(pal Palette) *splashLUT { return buildSplashLUT(pal, lipgloss.ColorProfile()) }
+func lutForAmbient(pal Palette) *splashLUT   { return splashLUTFor(pal, detectAmbient()) }
+func buildLUTAmbient(pal Palette) *splashLUT { return buildSplashLUT(pal, detectAmbient()) }
 
 // withLumRange pins the dev lumRange override for a test or benchmark and
 // restores it after, mirroring withColorProfile. Benchmarks need it too, which
@@ -78,15 +77,15 @@ func stripLines(s string) []string {
 // round-vignette assertions valid.
 func centeredFocalRow(h int) int { return (h - 1) / 2 }
 
-// withColorProfile pins lipgloss's global color profile for one test and
+// withColorProfile pins the ambient color profile for one test and
 // restores it afterward. The emitter's output is profile-dependent by
 // construction, and a test binary's stdout is not a TTY — so the ambient
 // profile is Ascii, and the SGR path never runs unless a test asks for it.
-func withColorProfile(t *testing.T, prof termenv.Profile) {
+func withColorProfile(t *testing.T, prof colorprofile.Profile) {
 	t.Helper()
-	prev := lipgloss.ColorProfile()
-	lipgloss.SetColorProfile(prof)
-	t.Cleanup(func() { lipgloss.SetColorProfile(prev) })
+	prev := detectAmbient
+	detectAmbient = func() colorprofile.Profile { return prof }
+	t.Cleanup(func() { detectAmbient = prev })
 }
 
 // forceBenchTrueColor pins the color profile for a benchmark so the SGR path
@@ -94,9 +93,9 @@ func withColorProfile(t *testing.T, prof termenv.Profile) {
 // benchmark reports into a measurement of the wrong code.
 func forceBenchTrueColor(b *testing.B) {
 	b.Helper()
-	prof := lipgloss.ColorProfile()
-	lipgloss.SetColorProfile(termenv.TrueColor)
-	b.Cleanup(func() { lipgloss.SetColorProfile(prof) })
+	prev := detectAmbient
+	detectAmbient = func() colorprofile.Profile { return colorprofile.TrueColor }
+	b.Cleanup(func() { detectAmbient = prev })
 
 	// The tunnel is the canary because it cannot be blank: every cell of its wall
 	// is lit at every frame. A sparse field could emit no SGR at frame 1 for an
