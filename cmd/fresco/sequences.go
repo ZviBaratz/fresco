@@ -1,6 +1,6 @@
 package main
 
-import "github.com/ZviBaratz/fresco"
+import "github.com/ZviBaratz/fresco/v2"
 
 // The ANSI control sequences the driver writes, and the per-frame byte
 // composition built on them. These are pure data and a pure function: nothing

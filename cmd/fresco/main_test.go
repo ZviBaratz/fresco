@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ZviBaratz/fresco"
-	"github.com/muesli/termenv"
+	"github.com/ZviBaratz/fresco/v2"
+	"github.com/charmbracelet/colorprofile"
 )
 
 // usage prints something that looks like help: the header, the usage line, and
@@ -55,11 +55,11 @@ func TestResolveVersion(t *testing.T) {
 // termenvToProfile maps every termenv depth onto fresco's enum, and never yields
 // Auto (which would re-probe stdout each frame).
 func TestTermenvToProfile(t *testing.T) {
-	cases := map[termenv.Profile]fresco.ColorProfile{
-		termenv.TrueColor: fresco.TrueColor,
-		termenv.ANSI256:   fresco.ANSI256,
-		termenv.ANSI:      fresco.ANSI16,
-		termenv.Ascii:     fresco.NoColor,
+	cases := map[colorprofile.Profile]fresco.ColorProfile{
+		colorprofile.TrueColor: fresco.TrueColor,
+		colorprofile.ANSI256:   fresco.ANSI256,
+		colorprofile.ANSI:      fresco.ANSI16,
+		colorprofile.ASCII:     fresco.NoColor,
 	}
 	for in, want := range cases {
 		if got := termenvToProfile(in); got != want {

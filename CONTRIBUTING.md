@@ -104,11 +104,11 @@ SemVer compatibility guarantee.
 
 ## The module path
 
-The module path is `github.com/ZviBaratz/fresco`, with a mixed-case owner
+The module path is `github.com/ZviBaratz/fresco/v2`, with a mixed-case owner
 segment, and that is **deliberate** (roadmap #19). Go import paths are
 case-sensitive, but mixed case is fully supported everywhere it matters: the
 module proxy and the on-disk cache case-encode uppercase letters (fresco is
-stored under `github.com/!zvi!baratz/fresco`), so `go get github.com/ZviBaratz/fresco`
+stored under `github.com/!zvi!baratz/fresco`), so `go get github.com/ZviBaratz/fresco/v2`
 and the import statement work verbatim on every platform, including
 case-insensitive filesystems. It is a well-trodden path — `Azure/azure-sdk-for-go`
 is a widely used mixed-case module.

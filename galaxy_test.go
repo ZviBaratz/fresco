@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/muesli/termenv"
+	"github.com/charmbracelet/colorprofile"
 	"github.com/stretchr/testify/require"
 )
 
@@ -132,7 +132,7 @@ func galaxyMeasurable(col, row, w, h int) bool {
 // receive, not on the field — the tunnel/rain lesson that Pass 1 being right never
 // proved Pass 2 emits it.
 func TestSplashGalaxyRendersABrightCoreAndDimmingArms(t *testing.T) {
-	withColorProfile(t, termenv.TrueColor)
+	withColorProfile(t, colorprofile.TrueColor)
 	const w, h, frame = 240, 60, 40
 	stops, _ := shadeStopGrid(t, w, h, frame, splashTestPalette(), Galaxy)
 
@@ -270,7 +270,7 @@ func TestSplashGalaxyRendersABrightCoreAndDimmingArms(t *testing.T) {
 // step over; a cell's glyph does not depend on the colour profile.
 func galaxyGlyphGrid(t *testing.T, w, h, frame int, pal Palette) [][]int { //nolint:unparam // every galaxy figure/band test renders the one canonical 240×60 pane; w/h stay params for a general, readable helper
 	t.Helper()
-	withColorProfile(t, termenv.Ascii)
+	withColorProfile(t, colorprofile.ASCII)
 	out := renderSplashField(w, h, frame, pal, centeredFocalRow(h), Galaxy)
 	idx := map[rune]int{}
 	for i, r := range splashRampR {

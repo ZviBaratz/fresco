@@ -4,7 +4,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/muesli/termenv"
+	"github.com/charmbracelet/colorprofile"
 	"github.com/stretchr/testify/require"
 )
 
@@ -183,7 +183,7 @@ func TestGalaxyFigureBeadDensity(t *testing.T) {
 // TrueColor — and its own test, so galaxyGlyphGrid's Ascii profile (used by the
 // bead/contrast figures) can never flip it out from under this one.
 func TestGalaxyFigureCoreStopDensity(t *testing.T) {
-	withColorProfile(t, termenv.TrueColor)
+	withColorProfile(t, colorprofile.TrueColor)
 	const w, h, frame = 240, 60, 40
 	rho := galaxyPlaneRho(w, h)
 	stops, _ := shadeStopGrid(t, w, h, frame, splashTestPalette(), Galaxy)

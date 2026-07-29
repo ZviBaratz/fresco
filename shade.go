@@ -16,7 +16,7 @@ package fresco
 import (
 	"math"
 
-	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/colorprofile"
 	colorful "github.com/lucasb-eyer/go-colorful"
 )
 
@@ -158,8 +158,8 @@ const (
 // splashShadeParse resolves a gradient stop to a colour the curve can walk down,
 // degrading exactly as buildSplashLUT and rainRampHexAt do rather than emitting
 // broken colour for an unusual palette.
-func splashShadeParse(c lipgloss.Color) colorful.Color {
-	cc, err := colorful.Hex(string(c))
+func splashShadeParse(hex string) colorful.Color {
+	cc, err := colorful.Hex(hex)
 	if err != nil {
 		return colorful.Color{R: 0.49, G: 0.81, B: 1}
 	}
@@ -180,14 +180,14 @@ func splashShadeParse(c lipgloss.Color) colorful.Color {
 //
 // Being headless is also what buys the resolution: all 15 steps go to the tail
 // rather than 12, so the axis steps ~5.0 L* instead of rain's 6.1.
-func buildShadeGrid(colors []lipgloss.Color, affix []splashAffix, r *lipgloss.Renderer) []splashAffix {
+func buildShadeGrid(colors []string, affix []splashAffix, prof colorprofile.Profile) []splashAffix {
 	grid := make([]splashAffix, len(colors)*splashLumStops)
 	top := splashLumStops - 1
 	for h, c := range colors {
 		base := splashShadeParse(c)
 		for l := 0; l < top; l++ {
 			hex := splashLumHexAt(base, float64(l)/float64(top), shadeChromaHold)
-			grid[h*splashLumStops+l] = splashAffixFor(r.NewStyle().Foreground(lipgloss.Color(hex)))
+			grid[h*splashLumStops+l] = splashAffixFor(styleFor(prof, hex))
 		}
 		// Pin the top exactly, as buildSplashLUT pins its gradient endpoints: at
 		// u == 1 the curve returns the hue, but by way of an HCL round-trip that can

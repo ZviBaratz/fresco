@@ -7,10 +7,9 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/charmbracelet/lipgloss"
+	"github.com/charmbracelet/colorprofile"
 	"github.com/charmbracelet/x/ansi"
 	colorful "github.com/lucasb-eyer/go-colorful"
-	"github.com/muesli/termenv"
 	"github.com/stretchr/testify/require"
 )
 
@@ -37,14 +36,14 @@ func flatten(g [][]int) []int {
 // exactly the discrepancy the pin exists to remove — so
 // TestShadeAffixBracketsMatchRender asserts the top stop against lut.styles and the
 // rest against this.
-func shadeHexAt(colors []lipgloss.Color, h, l int) string {
+func shadeHexAt(colors []string, h, l int) string {
 	return splashLumHexAt(splashShadeParse(colors[h]), float64(l)/float64(splashLumStops-1), shadeChromaHold)
 }
 
 // shadeLum is a shade stop's L*, for the luminance assertions below. It takes the
 // gradient rather than the palette so a caller walking all 20x16 stops blends it
 // once instead of per stop.
-func shadeLum(t *testing.T, colors []lipgloss.Color, hue, stop int) float64 {
+func shadeLum(t *testing.T, colors []string, hue, stop int) float64 {
 	t.Helper()
 	c, err := colorful.Hex(shadeHexAt(colors, hue, stop))
 	require.NoError(t, err)
@@ -61,7 +60,7 @@ func shadeLum(t *testing.T, colors []lipgloss.Color, hue, stop int) float64 {
 // off the colour it has at lumRange 0 — a difference no test would name and every
 // A/B screenshot would carry silently.
 func TestShadeGridTopStopIsTheGradientColour(t *testing.T) {
-	withColorProfile(t, termenv.TrueColor)
+	withColorProfile(t, colorprofile.TrueColor)
 	lut := buildLUTAmbient(splashTestPalette())
 	require.Len(t, lut.shade, splashLUTSize*splashLumStops)
 
@@ -79,7 +78,7 @@ func TestShadeGridTopStopIsTheGradientColour(t *testing.T) {
 // range test and a render test, and still leave brightness welded to glyph size.
 // The axis has to get darker, in L*, measured.
 func TestShadeColumnClimbsInLuminance(t *testing.T) {
-	withColorProfile(t, termenv.TrueColor)
+	withColorProfile(t, colorprofile.TrueColor)
 	colors := splashGradientColors(splashTestPalette())
 
 	for h := 0; h < splashLUTSize; h++ {
@@ -111,7 +110,7 @@ func TestShadeColumnClimbsInLuminance(t *testing.T) {
 //
 // If someone later "unifies" them, this is what should fail.
 func TestShadeAxisIsHeadlessAndRainKeepsItsHead(t *testing.T) {
-	withColorProfile(t, termenv.TrueColor)
+	withColorProfile(t, colorprofile.TrueColor)
 	pal := splashTestPalette()
 	colors := splashGradientColors(pal)
 
@@ -244,7 +243,7 @@ func shadeStopGrid(t *testing.T, w, h, frame int, pal Palette, v Variant) ([][]i
 // dressed up as two. If shading a cell also moved its colour, this would be a
 // fancier way to do what the density ramp already does.
 func TestShadedFieldVariesLuminanceAndHoldsHue(t *testing.T) {
-	withColorProfile(t, termenv.TrueColor)
+	withColorProfile(t, colorprofile.TrueColor)
 	pal := splashTestPalette()
 	const w, h = 120, 40
 
@@ -327,7 +326,7 @@ func TestShadedFieldVariesLuminanceAndHoldsHue(t *testing.T) {
 // field never renders a dot; it is that the faint end reaches for a heavier mark
 // than it would have, and pays for it in luminance.
 func TestShadedFaintCellsAreDimNotTiny(t *testing.T) {
-	withColorProfile(t, termenv.TrueColor)
+	withColorProfile(t, colorprofile.TrueColor)
 	pal := splashTestPalette()
 	const w, h = 120, 40
 
@@ -485,10 +484,10 @@ func TestSplashShadeIsMonotone(t *testing.T) {
 // affix rather than recomputed — so the two halves have to be asserted against
 // different sources, which is exactly the discrepancy the pin exists to create.
 func TestShadeAffixBracketsMatchRender(t *testing.T) {
-	for name, prof := range map[string]termenv.Profile{
-		"truecolor": termenv.TrueColor,
-		"ansi256":   termenv.ANSI256,
-		"ascii":     termenv.Ascii,
+	for name, prof := range map[string]colorprofile.Profile{
+		"truecolor": colorprofile.TrueColor,
+		"ansi256":   colorprofile.ANSI256,
+		"ascii":     colorprofile.ASCII,
 	} {
 		t.Run(name, func(t *testing.T) {
 			withColorProfile(t, prof)
@@ -502,7 +501,7 @@ func TestShadeAffixBracketsMatchRender(t *testing.T) {
 				for h := 0; h < splashLUTSize; h++ {
 					for l := 0; l < splashLumStops; l++ {
 						a := lut.shade[h*splashLumStops+l]
-						want := lipgloss.NewStyle().Foreground(lipgloss.Color(shadeHexAt(colors, h, l)))
+						want := styleFor(prof, shadeHexAt(colors, h, l))
 						if l == splashLumStops-1 {
 							// The pin: the brightest stop is the gradient's own colour,
 							// not the curve's round-tripped approximation of it.
@@ -513,7 +512,7 @@ func TestShadeAffixBracketsMatchRender(t *testing.T) {
 					}
 				}
 			}
-			if prof == termenv.Ascii {
+			if prof == colorprofile.ASCII {
 				require.Empty(t, lut.shade[1].prefix, "a colorless profile must degrade to plain")
 			}
 		})
@@ -574,7 +573,7 @@ func BenchmarkRenderSplashShaded(b *testing.B) {
 //
 // Contract mirrored from TestSplashVariantsContract, which only ever sees lumRange 0.
 func TestShadedVariantsKeepTheContract(t *testing.T) {
-	withColorProfile(t, termenv.TrueColor)
+	withColorProfile(t, colorprofile.TrueColor)
 	withLumRange(t, 0.5)
 	pal := splashTestPalette()
 	const w, h = 80, 30

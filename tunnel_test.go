@@ -4,7 +4,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/muesli/termenv"
+	"github.com/charmbracelet/colorprofile"
 	"github.com/stretchr/testify/require"
 )
 
@@ -511,7 +511,7 @@ func TestSplashTunnelReachesItsOwnField(t *testing.T) {
 // The claim is the variant's reason to exist — distance must arrive at the eye as
 // brightness — so it is asserted on the bytes a terminal would receive.
 func TestSplashTunnelRendersDepthAsLuminance(t *testing.T) {
-	withColorProfile(t, termenv.TrueColor)
+	withColorProfile(t, colorprofile.TrueColor)
 	const w, h = 160, 44
 	pal := splashTestPalette()
 	stops, _ := shadeStopGrid(t, w, h, 5, pal, Tunnel)

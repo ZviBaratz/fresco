@@ -3,7 +3,7 @@ package fresco_test
 import (
 	"testing"
 
-	"github.com/ZviBaratz/fresco"
+	"github.com/ZviBaratz/fresco/v2"
 )
 
 // TestRenderIsDeterministic pins fresco's central promise at the public API:

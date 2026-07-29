@@ -25,7 +25,7 @@ import (
 	"unicode/utf8"
 	"unsafe"
 
-	"github.com/muesli/termenv"
+	"github.com/charmbracelet/colorprofile"
 )
 
 // seedStar keys the fixed starfield (an arbitrary distinct odd constant); see
@@ -177,7 +177,7 @@ type Options struct {
 	// (TrueColor / ANSI256 / ANSI16 / NoColor) makes Render pure over its
 	// inputs: the same Options yield the same bytes regardless of ambient stdout
 	// state, which is what a standalone consumer (and a snapshot test) needs.
-	// It is a fresco-owned ColorProfile so a caller need not import termenv.
+	// It is a fresco-owned ColorProfile so a caller need not import colorprofile.
 	Profile ColorProfile
 }
 
@@ -258,7 +258,7 @@ func splashMaxD(w, h, focalRow int) float64 {
 // per-variant Pass-2 policy (see AppendRender and Variant.ops), and prof is the
 // resolved color profile the emitted SGR is baked for (see AppendRender). It
 // appends the frame to dst and returns the extended slice.
-func renderField(dst []byte, w, h, frame int, pal Palette, focalRow int, variant Variant, ops splashOps, prof termenv.Profile) []byte {
+func renderField(dst []byte, w, h, frame int, pal Palette, focalRow int, variant Variant, ops splashOps, prof colorprofile.Profile) []byte {
 	if w <= 0 || h <= 0 {
 		return dst
 	}

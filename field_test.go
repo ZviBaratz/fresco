@@ -6,9 +6,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/colorprofile"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/muesli/termenv"
 	"github.com/stretchr/testify/require"
 )
 
@@ -96,13 +96,15 @@ func TestRenderSplashFieldExtremes(t *testing.T) {
 // TestSplashLUTThemeAnchored locks the gradient to the palette: the ramp starts
 // at the warm anchor (A0), ends at the cool anchor (A3), and the rim hue flows
 // into the upper stops (so swapping A3 changes the colors). It asserts at the LUT
-// level because lipgloss strips truecolor to plain text in a no-TTY test process,
-// so the rendered field carries no color to compare.
+// level because a test process has no TTY, so the ambient profile resolves to
+// NoTTY and the emitter degrades every stop to plain text — the rendered field
+// carries no color to compare. The LUT's colors are the hexes themselves, before
+// any profile conversion, so they are comparable regardless.
 func TestSplashLUTThemeAnchored(t *testing.T) {
 	pal := splashTestPalette()
 	lut := lutForAmbient(pal)
-	require.Equal(t, lipgloss.Color(pal.A0), lut.colors[0], "core stop is the warm anchor")
-	require.Equal(t, lipgloss.Color(pal.A3), lut.colors[len(lut.colors)-1], "rim stop is the cool anchor")
+	require.Equal(t, pal.A0, lut.colors[0], "core stop is the warm anchor")
+	require.Equal(t, pal.A3, lut.colors[len(lut.colors)-1], "rim stop is the cool anchor")
 
 	other := pal
 	other.A3 = "#a6e3a1" // a distinctly different rim (catppuccin green)
@@ -121,11 +123,11 @@ func TestSplashLUTThemeAnchored(t *testing.T) {
 // is a pure wrapper — for every stop, on every profile, including the colorless
 // one where it has to collapse to plain text.
 func TestSplashAffixBracketsMatchRender(t *testing.T) {
-	profiles := map[string]termenv.Profile{
-		"truecolor": termenv.TrueColor,
-		"ansi256":   termenv.ANSI256,
-		"ansi":      termenv.ANSI,
-		"ascii":     termenv.Ascii,
+	profiles := map[string]colorprofile.Profile{
+		"truecolor": colorprofile.TrueColor,
+		"ansi256":   colorprofile.ANSI256,
+		"ansi":      colorprofile.ANSI,
+		"ascii":     colorprofile.ASCII,
 	}
 	// Spaces and a wide glyph included: the emitter brackets whatever it is given,
 	// and lipgloss has space-sensitive paths for some attributes.
@@ -149,7 +151,7 @@ func TestSplashAffixBracketsMatchRender(t *testing.T) {
 					lut.starAffix.prefix+content+lut.starAffix.suffix,
 					"the star style must bracket %q exactly as Render does", content)
 			}
-			if prof == termenv.Ascii {
+			if prof == colorprofile.ASCII {
 				require.Empty(t, lut.affix[1].prefix, "a colorless profile must degrade to plain")
 				require.Empty(t, lut.affix[1].suffix, "a colorless profile must degrade to plain")
 			}
@@ -168,10 +170,10 @@ func TestSplashLUTCacheTracksColorProfile(t *testing.T) {
 	pal := splashTestPalette()
 	pal.A1 = "#123456" // a private cache entry, so other tests are unaffected
 
-	withColorProfile(t, termenv.Ascii)
+	withColorProfile(t, colorprofile.ASCII)
 	require.Empty(t, lutForAmbient(pal).affix[1].prefix, "a colorless profile emits no SGR")
 
-	withColorProfile(t, termenv.TrueColor)
+	withColorProfile(t, colorprofile.TrueColor)
 	require.NotEmpty(t, lutForAmbient(pal).affix[1].prefix,
 		"a LUT cached under Ascii must not pin the colorless path once the profile is truecolor")
 }
@@ -185,11 +187,11 @@ func TestRenderSplashFieldColorByProfile(t *testing.T) {
 		return renderSplashField(60, 20, 3, pal, centeredFocalRow(20), Tunnel)
 	}
 
-	withColorProfile(t, termenv.TrueColor)
+	withColorProfile(t, colorprofile.TrueColor)
 	colored := render()
 	require.Contains(t, colored, "\x1b[38;2;", "a truecolor profile must emit truecolor SGR")
 
-	withColorProfile(t, termenv.Ascii)
+	withColorProfile(t, colorprofile.ASCII)
 	plain := render()
 	require.NotContains(t, plain, "\x1b[", "a colorless profile must emit no escapes")
 
@@ -210,11 +212,11 @@ func TestRenderProfileOverridesAmbient(t *testing.T) {
 		return Render(60, 20, 3, Options{Palette: pal, Variant: Tunnel, FocalRow: centeredFocalRow(20), Profile: p})
 	}
 
-	withColorProfile(t, termenv.Ascii)
+	withColorProfile(t, colorprofile.ASCII)
 	require.Contains(t, render(TrueColor), "\x1b[38;2;",
 		"an explicit TrueColor Profile must emit truecolor SGR even when the ambient profile is colorless")
 
-	withColorProfile(t, termenv.TrueColor)
+	withColorProfile(t, colorprofile.TrueColor)
 	require.NotContains(t, render(NoColor), "\x1b[",
 		"an explicit NoColor Profile must emit no escapes even when the ambient profile is truecolor")
 }
@@ -229,10 +231,10 @@ func TestRenderAutoProfileDefersToAmbient(t *testing.T) {
 		return Render(60, 20, 3, Options{Palette: pal, Variant: Tunnel, FocalRow: centeredFocalRow(20)})
 	}
 
-	withColorProfile(t, termenv.TrueColor)
+	withColorProfile(t, colorprofile.TrueColor)
 	require.Contains(t, render(), "\x1b[38;2;", "an Auto Profile must defer to the ambient truecolor profile")
 
-	withColorProfile(t, termenv.Ascii)
+	withColorProfile(t, colorprofile.ASCII)
 	require.NotContains(t, render(), "\x1b[", "an Auto Profile under a colorless ambient must stay colorless")
 }
 
@@ -291,7 +293,7 @@ func TestFieldContrastIsStillHermite(t *testing.T) {
 // counts the cells an identity contrast would land on a *different* stop, so the
 // test is only trusted where it can tell the two apart.
 func TestFieldContrastReachesTheRender(t *testing.T) {
-	withColorProfile(t, termenv.TrueColor)
+	withColorProfile(t, colorprofile.TrueColor)
 	const w, h, frame = 240, 60, 300
 	stops, _ := shadeStopGrid(t, w, h, frame, splashTestPalette(), Ripple)
 	vals := rippleFieldVals(w, h, frame)

@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/ZviBaratz/fresco/actions/workflows/ci.yml/badge.svg)](https://github.com/ZviBaratz/fresco/actions/workflows/ci.yml)
 [![codecov](https://codecov.io/gh/ZviBaratz/fresco/graph/badge.svg)](https://codecov.io/gh/ZviBaratz/fresco)
-[![Go Reference](https://pkg.go.dev/badge/github.com/ZviBaratz/fresco.svg)](https://pkg.go.dev/github.com/ZviBaratz/fresco)
+[![Go Reference](https://pkg.go.dev/badge/github.com/ZviBaratz/fresco/v2.svg)](https://pkg.go.dev/github.com/ZviBaratz/fresco/v2)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 <p align="center">
@@ -47,7 +47,7 @@ fresco is directly runnable, not only importable — it ships a screensaver bina
 that fills the terminal with the field and animates it full-screen:
 
 ```sh
-go install github.com/ZviBaratz/fresco/cmd/fresco@latest
+go install github.com/ZviBaratz/fresco/v2/cmd/fresco@latest
 fresco                      # cycle the whole roster, auto-sized to your terminal
 ```
 
@@ -74,7 +74,7 @@ exits instead of animating. Run `fresco -h` for the full flag list.
 ## Install
 
 ```sh
-go get github.com/ZviBaratz/fresco
+go get github.com/ZviBaratz/fresco/v2
 ```
 
 Requires Go 1.25+. Depends only on the Charm colour stack (`lipgloss`,
@@ -102,7 +102,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/ZviBaratz/fresco"
+	"github.com/ZviBaratz/fresco/v2"
 )
 
 func main() {

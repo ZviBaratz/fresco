@@ -1,6 +1,6 @@
 package main
 
-import "github.com/ZviBaratz/fresco"
+import "github.com/ZviBaratz/fresco/v2"
 
 // variantSchedule decides which variant a given frame shows. It is pure over the
 // frame number, so the whole "what plays when" policy is unit-testable without a
